@@ -1,20 +1,50 @@
-name: Jekyll site CI
+# LINK WEB:
+# https://diah7773000.github.io/sewa-pendakian/
+#
+# LINK GITHUB:
+# https://github.com/Diah7773000/sewa-pendakian.git
+
+name: CI/CD Deploy PuncakGear (FTP Port 2121)
 
 on:
   push:
-    branches: [ "main" ]
-  pull_request:
-    branches: [ "main" ]
+    branches:
+      - main
+  workflow_dispatch:
 
 jobs:
-  build:
-
+  verify:
+    name: Verify Static Files
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v4
-    - name: Build the site in the jekyll/builder container
-      run: |
-        docker run \
-        -v ${{ github.workspace }}:/srv/jekyll -v ${{ github.workspace }}/_site:/srv/jekyll/_site \
-        jekyll/builder:latest /bin/bash -c "chmod -R 777 /srv/jekyll && jekyll build --future"
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify project files
+        run: |
+          ls -la
+          test -f index.html && echo "index.html ditemukan"
+          test -f style.css && echo "style.css ditemukan"
+
+  deploy:
+    name: Deploy via FTP (Port 2121) to Virtualmin
+    needs: verify
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Sync files to Virtualmin via FTP (Port 2121)
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          port: 2121
+          server-dir: /public_html/
+          exclude: |
+            **/.git*
+            **/.git*/**
+            README.md
